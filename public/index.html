@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Email Sender</title>
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="container">
+    <h1>Send Email</h1>
+
+    <form id="emailForm">
+      <label>
+        Recipient Email
+        <input type="email" id="email" required />
+      </label>
+
+      <label class="toggle">
+        <input type="checkbox" id="customToggle" />
+        Use Custom Subject & Message
+      </label>
+
+      <section id="customFields" hidden>
+        <label>
+          Subject
+          <input type="text" id="subject" />
+        </label>
+
+        <label>
+          Message
+          <textarea id="message"></textarea>
+        </label>
+      </section>
+
+      <button type="submit">Send Email</button>
+    </form>
+
+    <output id="result"></output>
+  </main>
+
+  <script>
+    const toggle = document.getElementById("customToggle");
+    const customFields = document.getElementById("customFields");
+    const form = document.getElementById("emailForm");
+
+    toggle.addEventListener("change", () => {
+      customFields.hidden = !toggle.checked;
+    });
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const response = await fetch("/send-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: email.value,
+          useCustom: toggle.checked,
+          subject: subject.value,
+          message: message.value
+        })
+      });
+
+      const data = await response.json();
+      result.innerHTML = `
+        Email sent successfully.<br>
+        <a href="${data.previewUrl}" target="_blank">Preview Email</a>
+      `;
+    });
+  </script>
+</body>
+</html>
