@@ -1,74 +1,152 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>Email Sender</title>
 
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
+
 <body>
-  <main class="container">
-    <h1>Send Email</h1>
+  <main class="container" role="main">
+    <header class="header">
+      <h1 class="title">Send an Email</h1>
+      <p class="subtitle">Quickly send a test email with a preview link.</p>
+    </header>
 
-    <form id="emailForm">
-      <label>
-        Recipient Email
-        <input type="email" id="email" required />
+    <form id="emailForm" class="card" novalidate>
+      <label class="field">
+        <span class="label">Recipient</span>
+        <input type="email" id="email" class="input" placeholder="name@domain.com" required />
       </label>
 
-      <label class="toggle">
-        <input type="checkbox" id="customToggle" />
-        Use Custom Subject & Message
+      <label class="field toggle-row">
+        <div class="toggle-wrapper">
+          <input type="checkbox" id="customToggle" class="toggle-input" />
+          <span class="toggle-track" aria-hidden="true"></span>
+        </div>
+        <span class="label">Use custom subject & message</span>
       </label>
 
-      <section id="customFields" hidden>
-        <label>
-          Subject
-          <input type="text" id="subject" />
-        </label>  
+      <section id="customFields" class="custom-fields" hidden>
+        <label class="field">
+          <span class="label">Subject</span>
+          <input type="text" id="subject" class="input" placeholder="Optional subject" />
+        </label>
 
-        <label>
-          Message
-          <textarea id="message"></textarea>
+        <label class="field">
+          <span class="label">Message</span>
+          <textarea id="message" class="textarea" rows="6" placeholder="Write your message..."></textarea>
         </label>
       </section>
 
-      <button type="submit">Send Email</button>
+      <div class="actions">
+        <button type="submit" class="btn primary">Send Email</button>
+        <button type="reset" class="btn subtle">Reset</button>
+      </div>
+
+      <output id="result" class="result" aria-live="polite"></output>
     </form>
 
-    <output id="result"></output>
+    <footer class="foot">
+      <small>Built Different..</small>
+    </footer>
   </main>
 
   <script>
     const toggle = document.getElementById("customToggle");
     const customFields = document.getElementById("customFields");
     const form = document.getElementById("emailForm");
+    const emailInput = document.getElementById("email");
+    const subjectInput = document.getElementById("subject");
+    const messageInput = document.getElementById("message");
+    
+    const result = document.getElementById("result");
+      let pendingPreviewHtml = null;
 
-    toggle.addEventListener("change", () => {
-      customFields.hidden = !toggle.checked;
-    });
+      function openPreviewWindow() {
+        if (!pendingPreviewHtml) return;
+        const w = window.open("", "_blank");
+        w.document.write(pendingPreviewHtml);
+        w.document.close();
+      }
 
-    form.addEventListener("submit", async (e) => {
-      e.preventDefault();
-
-      const response = await fetch("/send-email", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email: email.value,
-          useCustom: toggle.checked,
-          subject: subject.value,
-          message: message.value
-        })
+      toggle.addEventListener("change", () => {
+        customFields.hidden = !toggle.checked;
       });
 
-      const data = await response.json();
-      result.innerHTML = `
-        Email sent successfully.<br>
-        <a href="${data.previewUrl}" target="_blank">Preview Email</a>
-      `;
-    });
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        result.textContent = "Sending...";
+
+        try {
+          const response = await fetch("/send-email", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              email: emailInput.value,
+              useCustom: toggle.checked,
+              subject: subjectInput.value,
+              message: messageInput.value,
+            }),
+          });
+
+          const data = await response.json();
+
+          if (!response.ok) throw new Error(data.error || "Failed to send");
+
+          const mailSubject = toggle.checked ? subjectInput.value : "Welcome to Our Platform";
+          const mailBody = toggle.checked
+            ? messageInput.value
+            : "Hello,\n\nThis is a predefined email template.\n\nThank you!";
+
+          const esc = (s) =>
+            String(s || "")
+              .replace(/&/g, "&amp;")
+              .replace(/</g, "&lt;")
+              .replace(/>/g, "&gt;")
+              .replace(/"/g, "&quot;");
+
+          // prepare preview HTML but don't open it automatically
+          pendingPreviewHtml = `
+          <!doctype html>
+          <html>
+            <head>
+              <meta charset="utf-8">
+              <title>Email preview — ${esc(mailSubject)}</title>
+              <style>body{font-family:system-ui,Segoe UI,Roboto,Helvetica,Arial;padding:20px;} pre{white-space:pre-wrap;}</style>
+            </head>
+            <body>
+              <h1>${esc(mailSubject)}</h1>
+              <pre>${esc(mailBody)}</pre>
+            </body>
+          </html>
+        `;
+
+          if (data.previewUrl) {
+            result.innerHTML = `
+            <strong class="ok">Email sent</strong>
+            <div class="preview"><a href="${data.previewUrl}" target="_blank" rel="noopener">View preview (server)</a></div>
+          `;
+          } else {
+            result.innerHTML = `
+            <strong class="ok">Email sent</strong>
+            <div class="preview-controls">
+              <button type="button" id="previewBtn" class="btn subtle">Preview</button>
+            </div>
+          `;
+            document.getElementById("previewBtn").addEventListener("click", openPreviewWindow);
+          }
+        } catch (err) {
+          result.innerHTML =
+            '<span class="err">Error sending email. Check console for details.</span>';
+          console.error(err);
+        }
+      });
   </script>
 </body>
+
 </html>

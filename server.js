@@ -7,17 +7,13 @@ app.use(express.json());
 app.use(express.static("public"));
 
 app.post("/send-email", async (req, res) => {
-  const { email, useCustom, subject, message } = req.body;
-
-  // Create test email account (Ethereal)
-  const testAccount = await nodemailer.createTestAccount();
+  const { email, useCustom, subject, message } = req.body;  
 
   const transporter = nodemailer.createTransport({
-    host: "smtp.ethereal.email",
-    port: 587,
+    service: "gmail",
     auth: {
-      user: testAccount.user,
-      pass: testAccount.pass,
+      user: "aparnathidhavalgiri7@gmail.com",
+      pass: "lbci omdy webm niyf",
     },
   });
 
