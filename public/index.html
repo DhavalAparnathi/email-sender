@@ -11,142 +11,131 @@
 </head>
 
 <body>
-  <main class="container" role="main">
+  <main class="container">
+
+    <!-- ===== Tabs ===== -->
+    <div class="tabs">
+      <button class="tab active" data-tab="email">Email</button>
+      <button class="tab" data-tab="whatsapp">WhatsApp</button>
+    </div>
+
+    <!-- ===== Header changes dynamically ===== -->
     <header class="header">
-      <h1 class="title">Send an Email</h1>
-      <p class="subtitle">Quickly send a test email with a preview link.</p>
+      <h1 id="formTitle" class="title">Send an Email</h1>
     </header>
 
-    <form id="emailForm" class="card" novalidate>
+    <form id="messageForm" class="card" novalidate>
       <label class="field">
-        <span class="label">Recipient</span>
-        <input type="email" id="email" class="input" placeholder="name@domain.com" required />
+        <span class="label" id="recipientLabel">Recipient Email</span>
+        <input type="text" id="recipient" class="input" placeholder="name@domain.com" required />
       </label>
 
       <label class="field toggle-row">
         <div class="toggle-wrapper">
           <input type="checkbox" id="customToggle" class="toggle-input" />
-          <span class="toggle-track" aria-hidden="true"></span>
+          <span class="toggle-track"></span>
         </div>
         <span class="label">Use custom subject & message</span>
       </label>
 
       <section id="customFields" class="custom-fields" hidden>
         <label class="field">
-          <span class="label">Subject</span>
+          <span class="label" id="subjectLabel">Subject</span>
           <input type="text" id="subject" class="input" placeholder="Optional subject" />
         </label>
 
         <label class="field">
-          <span class="label">Message</span>
-          <textarea id="message" class="textarea" rows="6" placeholder="Write your message..."></textarea>
+          <span class="label" id="messageLabel">Message</span>
+          <textarea id="message" class="textarea" rows="6"></textarea>
         </label>
       </section>
 
       <div class="actions">
-        <button type="submit" class="btn primary">Send Email</button>
-        <button type="reset" class="btn subtle">Reset</button>
+        <button type="submit" id="sendBtn" class="btn primary">Send Email</button>
       </div>
 
-      <output id="result" class="result" aria-live="polite"></output>
+      <output id="result" class="result"></output>
     </form>
 
-    <footer class="foot">
-      <small>Built Different..</small>
-    </footer>
   </main>
 
   <script>
-    const toggle = document.getElementById("customToggle");
+    const tabs = document.querySelectorAll(".tab");
+    let currentMode = "email";
+
+    const title = document.getElementById("formTitle");
+    const labelRecipient = document.getElementById("recipientLabel");
+    const labelPlaceHolderRecipient = document.getElementById("recipient");
+    const labelSubject = document.getElementById("subjectLabel");
+    const sendBtn = document.getElementById("sendBtn");
+
+    const customToggle = document.getElementById("customToggle");
     const customFields = document.getElementById("customFields");
-    const form = document.getElementById("emailForm");
-    const emailInput = document.getElementById("email");
+    const result = document.getElementById("result");
+
+    const recipientInput = document.getElementById("recipient");
     const subjectInput = document.getElementById("subject");
     const messageInput = document.getElementById("message");
-    
-    const result = document.getElementById("result");
-      let pendingPreviewHtml = null;
 
-      function openPreviewWindow() {
-        if (!pendingPreviewHtml) return;
-        const w = window.open("", "_blank");
-        w.document.write(pendingPreviewHtml);
-        w.document.close();
-      }
+    // ===== Tab Switching =====
+    tabs.forEach(tab => {
+      tab.addEventListener("click", () => {
+        tabs.forEach(t => t.classList.remove("active"));
+        tab.classList.add("active");
+        currentMode = tab.dataset.tab;
 
-      toggle.addEventListener("change", () => {
-        customFields.hidden = !toggle.checked;
-      });
-
-      form.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        result.textContent = "Sending...";
-
-        try {
-          const response = await fetch("/send-email", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              email: emailInput.value,
-              useCustom: toggle.checked,
-              subject: subjectInput.value,
-              message: messageInput.value,
-            }),
-          });
-
-          const data = await response.json();
-
-          if (!response.ok) throw new Error(data.error || "Failed to send");
-
-          const mailSubject = toggle.checked ? subjectInput.value : "Welcome to Our Platform";
-          const mailBody = toggle.checked
-            ? messageInput.value
-            : "Hello,\n\nThis is a predefined email template.\n\nThank you!";
-
-          const esc = (s) =>
-            String(s || "")
-              .replace(/&/g, "&amp;")
-              .replace(/</g, "&lt;")
-              .replace(/>/g, "&gt;")
-              .replace(/"/g, "&quot;");
-
-          // prepare preview HTML but don't open it automatically
-          pendingPreviewHtml = `
-          <!doctype html>
-          <html>
-            <head>
-              <meta charset="utf-8">
-              <title>Email preview — ${esc(mailSubject)}</title>
-              <style>body{font-family:system-ui,Segoe UI,Roboto,Helvetica,Arial;padding:20px;} pre{white-space:pre-wrap;}</style>
-            </head>
-            <body>
-              <h1>${esc(mailSubject)}</h1>
-              <pre>${esc(mailBody)}</pre>
-            </body>
-          </html>
-        `;
-
-          if (data.previewUrl) {
-            result.innerHTML = `
-            <strong class="ok">Email sent</strong>
-            <div class="preview"><a href="${data.previewUrl}" target="_blank" rel="noopener">View preview (server)</a></div>
-          `;
-          } else {
-            result.innerHTML = `
-            <strong class="ok">Email sent</strong>
-            <div class="preview-controls">
-              <button type="button" id="previewBtn" class="btn subtle">Preview</button>
-            </div>
-          `;
-            document.getElementById("previewBtn").addEventListener("click", openPreviewWindow);
-          }
-        } catch (err) {
-          result.innerHTML =
-            '<span class="err">Error sending email. Check console for details.</span>';
-          console.error(err);
+        if (currentMode === "email") {
+          title.textContent = "Send an Email";
+          labelRecipient.textContent = "Recipient Email";
+          labelSubject.textContent = "Subject";
+          sendBtn.textContent = "Send Email";
+        } else {
+          title.textContent = "Send a WhatsApp Message";
+          labelRecipient.textContent = "Recipient Number (+country code)";
+          labelPlaceHolderRecipient.placeholder = "+910123456789";
+          labelSubject.textContent = "Message Title (optional)";
+          sendBtn.textContent = "Send WhatsApp";
         }
       });
+    });
+
+    // ===== Toggle custom fields =====
+    customToggle.addEventListener("change", () => {
+      customFields.hidden = !customToggle.checked;
+    });
+
+    // ===== Submit =====
+    document.getElementById("messageForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const recipient = recipientInput.value;
+      const subject = customToggle.checked ? subjectInput.value : "Hello 👋";
+      const message = customToggle.checked ? messageInput.value : "Default message";
+
+      if (currentMode === "whatsapp") {
+        const text = encodeURIComponent(`*${subject}*\n\n${message}`);
+        window.open(`https://wa.me/${recipient}?text=${text}`, "_blank");
+        result.textContent = "WhatsApp opened ✔";
+        return;
+      }
+
+      // ===== Email mode =====
+      result.textContent = "Sending email...";
+      try {
+        const res = await fetch("/send-email", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: recipient, useCustom: customToggle.checked, subject, message })
+        });
+
+        const data = await res.json();
+        result.innerHTML = `<strong class="ok">Email sent!</strong>`;
+      } catch {
+        result.innerHTML = `<span class="err">Failed to send email</span>`;
+      }
+    });
   </script>
+
 </body>
 
 </html>
